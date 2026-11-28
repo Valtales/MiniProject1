@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Explorer</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- course.js has to load first since app.js uses the Course class -->
+    <script src="course.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <h1>Course Explorer</h1>
+
+    <section id="load-section">
+        <h2>Load Courses (JSON)</h2>
+        <input type="file" id="file-input" accept=".json">
+        <p id="error-message"></p>
+    </section>
+
+    <section id="controls-section">
+        <h2>Sort and Filter</h2>
+        <label for="department-filter">Department:</label>
+        <select id="department-filter" disabled>
+            <option value="">All</option>
+        </select>
+
+        <label for="level-filter">Level:</label>
+        <select id="level-filter" disabled>
+            <option value="">All</option>
+        </select>
+
+        <label for="credits-filter">Credits:</label>
+        <select id="credits-filter" disabled>
+            <option value="">All</option>
+        </select>
+
+        <label for="instructor-filter">Instructor:</label>
+        <select id="instructor-filter" disabled>
+            <option value="">All</option>
+        </select>
+
+        <label for="sort-select">Sort By:</label>
+        <select id="sort-select" disabled>
+            <option value="none">None</option>
+            <option value="id-asc">ID (A–Z)</option>
+            <option value="id-desc">ID (Z–A)</option>
+            <option value="title-asc">Title (A–Z)</option>
+            <option value="title-desc">Title (Z–A)</option>
+            <option value="semester-asc">Semester (Earliest first)</option>
+            <option value="semester-desc">Semester (Latest first)</option>
+        </select>
+    </section>
+
+    <main id="content">
+        <ul id="course-list"></ul>
+        <section id="course-details"></section>
+    </main>
+</body>
+</html>
