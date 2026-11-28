@@ -1,5 +1,3 @@
-/* Course Explorer styles */
-
 body {
     margin: 0;
     padding: 0 24px 24px;
@@ -12,7 +10,6 @@ h1 {
     text-align: center;
 }
 
-/* Grey bars behind the section headings, so each area of the page stands out */
 h2 {
     margin: 0 0 12px;
     padding: 4px 8px;
@@ -43,7 +40,6 @@ h2 {
     font-size: 0.95rem;
 }
 
-/* List on the left, details on the right */
 #content {
     display: flex;
     gap: 24px;
@@ -55,7 +51,6 @@ h2 {
     list-style: none;
     margin: 0;
     padding: 0;
-    /* The list scrolls on its own so the details panel stays in view next to it */
     max-height: 70vh;
     overflow-y: auto;
 }
@@ -73,14 +68,12 @@ h2 {
     border-color: #4f2683;
 }
 
-/* Highlights the course whose details are showing */
 #course-list li.selected {
     background-color: #e0d4f0;
     border-color: #4f2683;
     font-weight: bold;
 }
 
-/* The "no courses match" line shouldn't look clickable */
 #course-list li.empty-message {
     color: #52606d;
     font-style: italic;
