@@ -1,4 +1,4 @@
-// One entry per filter drop-down. "numeric" decides whether the options sort as numbers or text.
+// Each filter uses its field name to build options. Numeric options sort by value.
 const FILTERS = [
     { field: "department", selectId: "department-filter", numeric: false },
     { field: "level", selectId: "level-filter", numeric: true },
@@ -6,14 +6,13 @@ const FILTERS = [
     { field: "instructor", selectId: "instructor-filter", numeric: false }
 ];
 
-// Option value for "All", meaning don't filter on this one
+// An empty option value means this filter is set to "All".
 const ALL_OPTION = "";
 
-// Option value for the "Not listed" choice. Picked to be unusual so it won't match a real name.
+// Reserved option value for courses with a missing field.
 const MISSING_OPTION = "__missing__";
 
-// Matches each Sort By option to the compare function sort() should use
-// "none" isn't listed since it just keeps the original file order
+// Match each sort option to a comparison function. "None" keeps the file order.
 const SORT_COMPARATORS = {
     "id-asc": (a, b) => Course.compareById(a, b, 1),
     "id-desc": (a, b) => Course.compareById(a, b, -1),
@@ -29,10 +28,10 @@ const sortSelect = document.getElementById("sort-select");
 const courseList = document.getElementById("course-list");
 const courseDetails = document.getElementById("course-details");
 
-// Every course from the last file that loaded, in the same order as the file
+// Keep the loaded courses in file order so sorting can be reset.
 let allCourses = [];
 
-// The course whose details are showing (null until one gets clicked)
+// The course currently shown in the details panel.
 let selectedCourse = null;
 
 setUpEventListeners();
@@ -41,24 +40,24 @@ function setUpEventListeners() {
     fileInput.addEventListener("change", handleFileSelected);
     sortSelect.addEventListener("change", renderCourseList);
 
-    // Changing any filter redraws the list right away
+    // Changing any filter redraws the list immediately.
     FILTERS.forEach((filter) => {
         document.getElementById(filter.selectId).addEventListener("change", renderCourseList);
     });
 }
 
-// Loading the file
+// File loading
 
-// event: the "change" event from the file input
+// Expects the change event from the file input. Reads the first selected file as text.
 function handleFileSelected(event) {
     const file = event.target.files[0];
 
-    // No file if the user cancelled the picker
+    // No file is selected if the user cancels the file picker.
     if (!file) {
         return;
     }
 
-    // FileReader is async, so the courses get loaded once the "load" event fires
+    // FileReader finishes later, so parse the text in its load handler.
     const reader = new FileReader();
     reader.addEventListener("load", () => loadCoursesFromText(reader.result));
     reader.addEventListener("error", () => {
@@ -68,13 +67,13 @@ function handleFileSelected(event) {
     reader.readAsText(file);
 }
 
-// fileText: the whole file as one string, which might not be valid JSON at all
+// Expects the full file contents as one string, which may not be valid JSON.
 function loadCoursesFromText(fileText) {
     try {
         const result = parseCourseData(fileText);
         setCourses(result.courses);
 
-        // The file still loads, but let the user know some entries didn't make it in
+        // Keep the valid courses and warn about entries that were skipped.
         if (result.skippedCount > 0) {
             showError(`Skipped ${result.skippedCount} invalid or duplicate ${
                 result.skippedCount === 1 ? "entry" : "entries"} in this file.`);
@@ -82,14 +81,15 @@ function loadCoursesFromText(fileText) {
             showError("");
         }
     } catch (error) {
-        // The messages thrown in parseCourseData are already written for the user
+        // Errors thrown by parseCourseData already have user-facing messages.
         clearCourses();
         showError(error.message);
     }
 }
 
-// fileText: should be a JSON array of course objects, like courses.json
-// Throws if the whole file is unusable. Bad entries on their own just get skipped.
+// Expects the file text, which should be a JSON array of course objects.
+// Parse the array and skip invalid entries and duplicates.
+// Throw an error if the file cannot provide any usable courses.
 function parseCourseData(fileText) {
     if (fileText.trim() === "") {
         throw new Error("The selected file is empty.");
@@ -119,8 +119,7 @@ function parseCourseData(fileText) {
     };
 }
 
-// courses: an array of Course objects that may contain exact duplicates
-// Only removes exact copies. Courses that share an ID but differ in other fields are kept.
+// Expects an array of Course objects. Compare all cleaned fields when removing duplicates. A shared ID alone is not enough.
 function removeDuplicateCourses(courses) {
     const seenSignatures = new Set();
     return courses.filter((course) => {
@@ -132,7 +131,7 @@ function removeDuplicateCourses(courses) {
     });
 }
 
-// courses: the cleaned, de-duplicated array from parseCourseData
+// Expects the cleaned, duplicate-free courses. Reset the selection, filters and sort, then show the list.
 function setCourses(courses) {
     allCourses = courses;
     selectedCourse = null;
@@ -143,8 +142,7 @@ function setCourses(courses) {
     renderCourseDetails();
 }
 
-// Clears out the old file's data when a new one fails to load,
-// so the error isn't shown next to courses from a different file
+// Clear the previous data if loading fails, so it is not shown beside the new error.
 function clearCourses() {
     allCourses = [];
     selectedCourse = null;
@@ -155,12 +153,12 @@ function clearCourses() {
     renderCourseDetails();
 }
 
-// message: the text to show, or "" to hide the message
+// Expects the message to show, or an empty string to clear it.
 function showError(message) {
     errorMessage.textContent = message;
 }
 
-// The drop-downs stay disabled until a file has loaded
+// Keep the filter and sort menus disabled until a file has loaded.
 function setControlsEnabled(isEnabled) {
     FILTERS.forEach((filter) => {
         document.getElementById(filter.selectId).disabled = !isEnabled;
@@ -168,22 +166,22 @@ function setControlsEnabled(isEnabled) {
     sortSelect.disabled = !isEnabled;
 }
 
-// Filters
+// Filtering
 
-// Builds the drop-down options from the loaded data instead of hard-coding them
+// Build each filter menu from the loaded courses.
 function populateFilterOptions() {
     FILTERS.forEach((filter) => {
         const select = document.getElementById(filter.selectId);
         const fieldValues = allCourses.map((course) => course[filter.field]);
 
-        // The Set removes repeats, then sort so the options are in order
+        // Remove missing values and repeats before sorting the options.
         const uniqueValues = [...new Set(fieldValues.filter((value) => value !== null))];
         uniqueValues.sort(filter.numeric ? (a, b) => a - b : Course.compareText);
 
         const options = [createOption("All", ALL_OPTION)];
         uniqueValues.forEach((value) => options.push(createOption(String(value), String(value))));
 
-        // Only add "Not listed" when some course is actually missing this field
+        // Offer "Not listed" only if at least one course is missing this field.
         if (fieldValues.includes(null)) {
             options.push(createOption(MISSING_TEXT, MISSING_OPTION));
         }
@@ -192,7 +190,7 @@ function populateFilterOptions() {
     });
 }
 
-// text: what the user sees in the drop-down, value: what the code compares against
+// Expects the text shown in the menu and the value used for comparisons.
 function createOption(text, value) {
     const option = document.createElement("option");
     option.textContent = text;
@@ -200,7 +198,7 @@ function createOption(text, value) {
     return option;
 }
 
-// Reads the current choice from each filter drop-down
+// Read the current value of each filter menu.
 function getSelectedFilters() {
     return FILTERS.map((filter) => ({
         field: filter.field,
@@ -208,21 +206,21 @@ function getSelectedFilters() {
     }));
 }
 
-// fieldValue: a cleaned course field, so a string, a number, or null
-// Option values are always strings, so the field gets converted the same way before comparing
+// Expects a cleaned field value: a string, a number or null.
+// Select values are strings, so convert course values before comparing them.
 function toOptionValue(fieldValue) {
     return fieldValue === null ? MISSING_OPTION : String(fieldValue);
 }
 
-// selectedFilters: the array from getSelectedFilters()
-// A course has to pass every filter that's set. Filters left on "All" always pass.
+// Expects a Course object and the array from getSelectedFilters().
+// Every active filter must match. A filter set to "All" accepts any value.
 function courseMatchesFilters(course, selectedFilters) {
     return selectedFilters.every((selected) =>
         selected.value === ALL_OPTION || toOptionValue(course[selected.field]) === selected.value
     );
 }
 
-// Uses whatever is picked in the drop-downs right now
+// Return the courses that match the current filter selections.
 function getFilteredCourses() {
     const selectedFilters = getSelectedFilters();
     return allCourses.filter((course) => courseMatchesFilters(course, selectedFilters));
@@ -230,8 +228,8 @@ function getFilteredCourses() {
 
 // Sorting
 
-// courses: a new array from filter(), sortOption: the value from the Sort By drop-down
-// Safe to sort in place because filter() already made a copy, so allCourses keeps the file order for "None"
+// Expects the array from getFilteredCourses() and the selected sort option value.
+// filter() returns a new array, so sorting it leaves allCourses in file order.
 function sortCourses(courses, sortOption) {
     const compare = SORT_COMPARATORS[sortOption];
     if (compare) {
@@ -240,9 +238,9 @@ function sortCourses(courses, sortOption) {
     return courses;
 }
 
-// Showing courses on the page
+// Displaying courses
 
-// Redraws the list with the current filters and sort applied
+// Redraw the list with the current filters and sort applied.
 function renderCourseList() {
     const visibleCourses = sortCourses(getFilteredCourses(), sortSelect.value);
 
@@ -254,7 +252,7 @@ function renderCourseList() {
     courseList.replaceChildren(...visibleCourses.map(createCourseListItem));
 }
 
-// course: the Course object this list item should show
+// Expects the Course object to show. Clicking the item shows its details.
 function createCourseListItem(course) {
     const listItem = document.createElement("li");
     listItem.textContent = course.listLabel;
@@ -267,7 +265,7 @@ function createCourseListItem(course) {
     return listItem;
 }
 
-// Without this, a filter combo with no results would just leave a blank list
+// Show a message instead of a blank list when no courses match the filters.
 function createNoMatchItem() {
     const listItem = document.createElement("li");
     listItem.className = "empty-message";
@@ -275,14 +273,14 @@ function createNoMatchItem() {
     return listItem;
 }
 
-// course: the Course object that was just clicked
+// Expects the Course object that was clicked.
 function selectCourse(course) {
     selectedCourse = course;
     renderCourseDetails();
-    renderCourseList(); // redraw so the highlight moves to the clicked course
+    renderCourseList(); // Move the list highlight to the selected course.
 }
 
-// Shows the heading, one line per field, then the description
+// Show the selected course's heading, detail rows and description, or clear the panel.
 function renderCourseDetails() {
     if (selectedCourse === null) {
         courseDetails.replaceChildren();
@@ -302,8 +300,8 @@ function renderCourseDetails() {
     courseDetails.replaceChildren(heading, ...detailParagraphs, description);
 }
 
-// label: the field name like "Level", value: the already-formatted text to show
-// textContent instead of innerHTML so any HTML in the JSON shows up as plain text
+// Expects a field label, such as "Level", and its formatted value.
+// Use textContent so text from the JSON is displayed without being treated as HTML.
 function createDetailParagraph(label, value) {
     const paragraph = document.createElement("p");
 
